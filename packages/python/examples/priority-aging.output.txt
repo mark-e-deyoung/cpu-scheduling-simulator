@@ -1,0 +1,16 @@
+CPU Scheduling - result
+Algorithm: PRIORITY  (quantum 2, context-switch cost 0, aging off, preemptive on)
+
+Timeline (one entry per tick, starting at tick 0):
+P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P1, P2
+
+Gantt chart:
+  P1 [0-20) | P2 [20-21)
+
+Per-process results:
+  ID  Arrival  Burst  Priority  Completion  Turnaround  Waiting  Response
+   1        0     20         1          20          20        0         0
+   2        0      1         2          21          21       20        20
+
+Averages over 2 processes:  waiting 10.00, turnaround 20.50, response 10.00
+CPU busy 21 of 21 ticks (utilisation 100.0%), throughput 0.095 processes per tick

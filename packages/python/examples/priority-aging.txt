@@ -1,0 +1,19 @@
+# Example: why aging matters.
+# P1 is long and important (priority 1). P2 is tiny but less
+# important (priority 2). With aging OFF, P2 waits for all of
+# P1. With aging ON, P2's effective priority improves as it
+# waits (1 step per 5 ticks) until it wins the CPU.
+#
+# Run it, then flip aging to on and run again - compare the
+# Response column for process 2 in the two outputs.
+#
+# Run it with:  python3 run.py examples/priority-aging.txt
+
+algorithm = PRIORITY
+quantum = 2
+context_switch = 0
+aging = off
+preemptive = on
+
+process 1 0 20 1
+process 2 0 1 2

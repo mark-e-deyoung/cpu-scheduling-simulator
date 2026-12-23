@@ -1,0 +1,43 @@
+name: Independent Manim artifact adjudication
+on:
+  push:
+    branches: ['rdte/manim-video-review']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: manim-ce
+          run-id: 51374209834
+          github-token: ${{ github.token }}
+          path: input
+      - run: |
+          mkdir -p review
+          video=$(find input -name SchedulerRR.mp4 -print -quit)
+          test -n "$video"
+          sha256sum "$video" | tee review/video.sha256
+          ffprobe -v error -show_streams -show_format -of json "$video" | tee review/ffprobe.json
+          ffmpeg -v error -i "$video" -f framemd5 review/frames.md5
+          ffmpeg -v error -i "$video" -vf "fps=1,scale=426:-1,tile=4x4" -frames:v 1 review/contact-sheet.png
+          python - <<'PY'
+          import json, pathlib
+          p=json.loads(pathlib.Path('review/ffprobe.json').read_text())
+          video=next(x for x in p['streams'] if x['codec_type']=='video')
+          hashes=[l.split(',')[-1].strip() for l in pathlib.Path('review/frames.md5').read_text().splitlines() if not l.startswith('#')]
+          assert video['width']>=640 and video['height']>=360
+          assert float(p['format']['duration'])>3
+          assert len(set(hashes))>15
+          print('PASS independently decoded', len(hashes), 'frames,',len(set(hashes)),'unique;',video['width'],'x',video['height'],'duration',p['format']['duration'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ce-video-reviewed
+          path: review/
+          retention-days: 14

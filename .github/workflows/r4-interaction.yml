@@ -1,0 +1,50 @@
+name: R4 interaction-first qualification
+on:
+  push:
+    branches: ['rdte/interaction-first-r4']
+    paths: ['interaction/**','.github/workflows/r4-interaction.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, engine: chromium, channel: ''}
+          - {os: ubuntu-latest, engine: chromium, channel: chrome}
+          - {os: windows-latest, engine: chromium, channel: msedge}
+          - {os: ubuntu-latest, engine: firefox, channel: ''}
+          - {os: ubuntu-latest, engine: webkit, channel: ''}
+          - {os: macos-latest, engine: webkit, channel: ''}
+          - {os: macos-latest, engine: chromium, channel: chrome}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - if: matrix.channel == ''
+        run: npx playwright install ${{ matrix.engine }}
+      - if: matrix.channel != ''
+        run: npx playwright install ${{ matrix.channel }}
+      - if: runner.os == 'Linux'
+        run: npx playwright install-deps ${{ matrix.engine }}
+      - name: Execute offline full-learning-path acceptance
+        run: node interaction/browser.cjs
+        env:
+          ENGINE: ${{ matrix.engine }}
+          CHANNEL: ${{ matrix.channel }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r4-${{ matrix.os }}-${{ matrix.engine }}-${{ matrix.channel }}
+          path: evidence-r4/
+          if-no-files-found: warn
+  kernel-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node interaction/kernel.cjs

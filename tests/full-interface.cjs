@@ -24,7 +24,7 @@ const profiles=[['desktop',1280,800,false],['portrait',390,844,true],['landscape
   const step=async(label,fn)=>{try{await fn();evidence.checks.push(label)}catch(e){report.failures.push({profile:name,label,error:String(e.stack||e).slice(0,2400)});await p.screenshot({path:'evidence/'+name+'-failure-'+report.failures.length+'.png'}).catch(()=>{})}};
   const open=async()=>{await p.goto(url);await p.evaluate(()=>document.fonts.ready);};
   const aria=async(n)=>assert.equal(await loc('[data-tab="'+n+'"]').getAttribute('aria-selected'),'true');
-  await step('offline startup and embedded imagery',async()=>{await c.setOffline(true);await open();assert.equal(await p.title().then(x=>x.length>0),true);assert.ok(await p.evaluate(async()=>{for(const i of document.images)i.loading='eager';await Promise.all([...document.images].map(i=>i.decode()));return [...document.images].every(i=>i.complete&&i.naturalWidth>0)}));await c.setOffline(false)});
+  await step('offline startup and embedded imagery',async()=>{if(engine==='webkit'){evidence.offlineMethod='intercept and deny all HTTP(S); WebKit setOffline blocks file URL';await p.route(/^https?:\/\//,r=>r.abort('internetdisconnected'));}else{evidence.offlineMethod='context setOffline(true)';await c.setOffline(true);}await open();assert.equal(await p.title().then(x=>x.length>0),true);assert.ok(await p.evaluate(async()=>{for(const i of document.images)i.loading='eager';await Promise.all([...document.images].map(i=>i.decode()));return [...document.images].every(i=>i.complete&&i.naturalWidth>0)}));if(engine==='webkit')await p.unroute(/^https?:\/\//);else await c.setOffline(false)});
   await c.setOffline(false);
   await step('L0–L4 × four tabs: selection, screenshots, geometry, axe',async()=>{
    await open();

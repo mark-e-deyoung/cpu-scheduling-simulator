@@ -1,0 +1,24 @@
+name: Native Safari HTTP RDT&E
+on:
+  push:
+    branches: ['rdte/native-safari']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p evidence
+          /usr/bin/safaridriver --version | tee evidence/safari-version.txt
+          python3 -m venv .venv
+          .venv/bin/pip install selenium
+          .venv/bin/python tests/native-safari.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-safari-http
+          path: evidence/

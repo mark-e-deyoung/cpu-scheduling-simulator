@@ -6,8 +6,6 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>CPU Scheduling Simulator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#eef1f4; --surface:#ffffff; --surface2:#f3f5f7; --surface3:#e8edf0;
@@ -132,7 +130,7 @@
   .seg{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:13px;min-width:0;overflow:hidden;white-space:nowrap;border-right:1px solid rgba(255,255,255,.35);position:relative;transition:opacity .2s}
   .seg:last-child{border-right:0}
   .seg.idle{background:repeating-linear-gradient(45deg,var(--surface3),var(--surface3) 8px,var(--surface2) 8px,var(--surface2) 16px);color:var(--muted);font-size:11px;letter-spacing:.06em}
-  .seg.dim{opacity:.28}
+  .seg.dim{opacity:1;background:var(--surface3) !important;color:var(--ink);border-right:1px dashed var(--muted)}
   .seg.current{box-shadow:inset 0 0 0 3px #fff, inset 0 -6px 0 rgba(0,0,0,.18)}
   .ticks{position:relative;height:22px;margin-top:4px;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
   .tick{position:absolute;transform:translateX(-50%);text-align:center}
@@ -362,7 +360,7 @@
     .level-bar .level-btn span{display:none}
   }
   .seg.cs{background:repeating-linear-gradient(45deg,#7c2d12,#7c2d12 6px,#9a3412 6px,#9a3412 12px);color:#fff;font-size:10px;letter-spacing:.04em}
-  .race-lane.locked{opacity:.72;cursor:not-allowed;border-style:dashed}
+  .race-lane.locked{cursor:pointer;border-style:dashed}
   .race-lane.locked:hover{border-color:var(--line)}
   .race-feedback{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:600}
   @media(prefers-color-scheme:dark){.race-feedback{background:#2a1608;color:#fdba74;border-color:#7c2d12}}
@@ -382,6 +380,9 @@
     .hero p{font-size:14px}
   }
   @media (prefers-reduced-motion: reduce){ *{transition:none !important;scroll-behavior:auto !important} .disc-btn.pulse{animation:none} }
+  /* All five levels remain discoverable without horizontal scrolling on phones. */
+  @media(max-width:700px){.level-bar{flex-wrap:wrap}.level-bar .levels{flex-wrap:wrap;overflow:visible}.level-bar .level-btn{flex:1 1 43%;white-space:normal;min-height:44px}.level-bar .level-btn b{font-size:12px}}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -727,7 +728,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
 
 <script>
 (function(){
-  var COLORS = ['#0e7a6b','#2563eb','#d97706','#7c3aed','#db2777','#0891b2','#65a30d','#dc2626','#4f46e5','#9333ea'];
+  var COLORS = ['#0e7a6b','#1d4ed8','#92400e','#6d28d9','#9d174d','#155e75','#3f6212','#b91c1c','#4338ca','#7e22ce'];
   var DESCS = {
     FCFS: '<b>First Come, First Served.</b> Processes run to completion in arrival order, like a queue. Simple and fair in order — but a long job at the front creates the <b>convoy effect</b>, inflating everyone else\'s waiting time.',
     SJF: '<b>Shortest Job First (non-preemptive).</b> Whenever the CPU frees up, it picks the arrived job with the smallest burst. Optimal for average waiting time when all jobs are available initially, with known bursts and zero overhead — but it needs to know burst times in advance and can starve long jobs.',
@@ -1327,7 +1328,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
 
   function gotoLevel(lv){
     state.level=Math.max(0,Math.min(4,lv)); applyLevel(); renderResults(); renderOracle();
-    var top=document.querySelector('.wizard-top'); if(top) top.scrollIntoView({behavior:'smooth',block:'start'});
+    var top=document.querySelector('.wizard-top'); if(top) top.scrollIntoView({behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   }
   var _wp=document.getElementById('wizPrev'), _wn=document.getElementById('wizNext');
   if(_wp) _wp.addEventListener('click', function(){ gotoLevel(state.level-1); });
@@ -1342,7 +1343,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
     else if(k==='run') target=document.querySelector('.walk');
     else if(k==='reflect') target=(state.level>=3?document.getElementById('l3Panel'):null)||(state.level>=1?document.getElementById('racePanel'):null)||document.getElementById('predictPanel');
     else if(k==='next'){ gotoLevel(state.level+1); return; }
-    if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
+    if(target) target.scrollIntoView({behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   });
   document.getElementById('levelNav').addEventListener('click', function(e){
     var b=e.target.closest('.level-btn'); if(!b) return;
@@ -1413,7 +1414,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
     var tp=document.getElementById('tabPrev'), tn=document.getElementById('tabNext');
     if(tp) tp.disabled = curTab<=0;
     if(tn){ tn.disabled = curTab>=3; tn.textContent = curTab>=3 ? '✓ Final tab — Reflect / Implement' : 'Next: '+TAB_NAMES[curTab+1]+' →'; }
-    var st=document.querySelector('.stage-tabs'); if(st) st.scrollIntoView({behavior:'smooth',block:'start'});
+    var st=document.querySelector('.stage-tabs'); if(st) st.scrollIntoView({behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   }
   document.querySelectorAll('.tab-btn').forEach(function(b){ b.addEventListener('click', function(){ showTab(parseInt(b.dataset.tab,10)); }); });
   var _tp=document.getElementById('tabPrev'), _tn=document.getElementById('tabNext');

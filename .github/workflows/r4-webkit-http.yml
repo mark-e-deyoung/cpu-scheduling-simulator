@@ -1,0 +1,32 @@
+name: R4 WebKit network-denied HTTP acceptance
+on:
+  push:
+    branches: ['rdte/interaction-first-r4-webkit-http']
+permissions:
+  contents: read
+jobs:
+  webkit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install webkit
+      - if: runner.os == 'Linux'
+        run: npx playwright install-deps webkit
+      - run: node interaction/browser-webkit-http.cjs
+        env:
+          ENGINE: webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r4-webkit-http-${{ matrix.os }}
+          path: evidence-r4/
+          if-no-files-found: warn

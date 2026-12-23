@@ -11,13 +11,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, engine: chromium, channel: ''}
-          - {os: ubuntu-latest, engine: chromium, channel: chrome}
-          - {os: windows-latest, engine: chromium, channel: msedge}
-          - {os: ubuntu-latest, engine: firefox, channel: ''}
-          - {os: ubuntu-latest, engine: webkit, channel: ''}
-          - {os: macos-latest, engine: webkit, channel: ''}
-          - {os: macos-latest, engine: chromium, channel: chrome}
+          - {os: ubuntu-24.04, engine: chromium, channel: ''}
+          - {os: ubuntu-24.04, engine: chromium, channel: chrome}
+          - {os: windows-2025, engine: chromium, channel: msedge}
+          - {os: ubuntu-24.04, engine: firefox, channel: ''}
+          - {os: ubuntu-24.04, engine: webkit, channel: ''}
+          - {os: macos-15, engine: webkit, channel: ''}
+          - {os: macos-15, engine: chromium, channel: chrome}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -44,7 +44,7 @@ jobs:
           path: evidence-r4/
           if-no-files-found: warn
   kernel-integrity:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: node interaction/kernel.cjs

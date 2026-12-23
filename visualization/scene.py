@@ -3,7 +3,7 @@ import json, os
 from pathlib import Path
 if os.environ.get("MANIM_BACKEND") == "gl":
     from manimlib import *
-    Formula = Tex
+    Formula = lambda expression: Tex(expression, template='basic')
 else:
     from manim import *
     Formula = MathTex

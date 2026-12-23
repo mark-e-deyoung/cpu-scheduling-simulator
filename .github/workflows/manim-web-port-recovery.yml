@@ -16,7 +16,7 @@ jobs:
       - run: node visualization/export-trace.cjs
       - run: npm install --no-save manim-web@0.42.0 playwright@1.58.2
       - run: |
-          cp node_modules/manim-web/dist/manim-web.browser.js evidence/
+          cp -a node_modules/manim-web/dist/. evidence/
           cp visualization/port.html evidence/
           npm ls --all > evidence/npm-dependencies.txt
           npx playwright install --with-deps chromium

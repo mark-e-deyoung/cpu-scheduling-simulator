@@ -17,6 +17,7 @@ jobs:
           run-id: 51374209834
           github-token: ${{ github.token }}
           path: input
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: |
           mkdir -p review
           video=$(find input -name SchedulerRR.mp4 -print -quit)
@@ -25,7 +26,7 @@ jobs:
           ffprobe -v error -show_streams -show_format -of json "$video" | tee review/ffprobe.json
           ffmpeg -v error -i "$video" -f framemd5 review/frames.md5
           ffmpeg -v error -i "$video" -vf "fps=1,scale=426:-1,tile=4x4" -frames:v 1 review/contact-sheet.png
-          python - <<'PY'
+          python3 - <<'PY'
           import json, pathlib
           p=json.loads(pathlib.Path('review/ffprobe.json').read_text())
           video=next(x for x in p['streams'] if x['codec_type']=='video')

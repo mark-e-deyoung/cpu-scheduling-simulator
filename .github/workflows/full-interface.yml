@@ -11,11 +11,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, engine: chromium, channel: '', install: chromium, label: chromium}
-          - {os: ubuntu-latest, engine: chromium, channel: chrome, install: chrome, label: chrome}
-          - {os: ubuntu-latest, engine: chromium, channel: msedge, install: msedge, label: edge}
-          - {os: ubuntu-latest, engine: firefox, channel: '', install: firefox, label: firefox}
-          - {os: ubuntu-latest, engine: webkit, channel: '', install: webkit, label: webkit}
+          - {os: ubuntu-24.04, engine: chromium, channel: '', install: chromium, label: chromium}
+          - {os: ubuntu-24.04, engine: chromium, channel: chrome, install: chrome, label: chrome}
+          - {os: ubuntu-24.04, engine: chromium, channel: msedge, install: msedge, label: edge}
+          - {os: ubuntu-24.04, engine: firefox, channel: '', install: firefox, label: firefox}
+          - {os: ubuntu-24.04, engine: webkit, channel: '', install: webkit, label: webkit}
           - {os: macos-latest, engine: webkit, channel: '', install: webkit, label: mac-webkit}
           - {os: windows-latest, engine: chromium, channel: msedge, install: msedge, label: windows-edge}
     runs-on: ${{ matrix.os }}
@@ -38,7 +38,7 @@ jobs:
           path: evidence/
           retention-days: 14
   conformance:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

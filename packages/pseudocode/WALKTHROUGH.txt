@@ -1,0 +1,44 @@
+WORKED WALKTHROUGH - the default workload under Round Robin (quantum 2)
+Workload:  P1 arrival 0 burst 8 | P2 arrival 1 burst 4 | P3 arrival 2 burst 9 | P4 arrival 3 burst 5
+
+Read each row as one tick of the kernel in PSEUDOCODE.md:
+  1. ARRIVE - processes whose arrival equals this tick join the back of the queue
+  2. PICK   - the process at the front of the queue runs (a running process keeps
+              the CPU until its quantum expires or it finishes)
+  3. RUN    - it consumes 1 tick; every other ready process waits 1 more tick
+  4. REQUEUE- if the quantum expired and work remains, it goes to the back of the queue
+
+Tick | Arrives | Ready queue (front first)          |  Runs | Left after
+------------------------------------------------------------------------
+   0 |      P1 | P1                                 |    P1 | P1:7, P2:4, P3:9, P4:5
+   1 |      P2 | P2                                 |    P1 | P1:6, P2:4, P3:9, P4:5
+   2 |      P3 | P2, P3, P1                         |    P2 | P1:6, P2:3, P3:9, P4:5
+   3 |      P4 | P3, P1, P4                         |    P2 | P1:6, P2:2, P3:9, P4:5
+   4 |       - | P3, P1, P4, P2                     |    P3 | P1:6, P2:2, P3:8, P4:5
+   5 |       - | P1, P4, P2                         |    P3 | P1:6, P2:2, P3:7, P4:5
+   6 |       - | P1, P4, P2, P3                     |    P1 | P1:5, P2:2, P3:7, P4:5
+   7 |       - | P4, P2, P3                         |    P1 | P1:4, P2:2, P3:7, P4:5
+   8 |       - | P4, P2, P3, P1                     |    P4 | P1:4, P2:2, P3:7, P4:4
+   9 |       - | P2, P3, P1                         |    P4 | P1:4, P2:2, P3:7, P4:3
+  10 |       - | P2, P3, P1, P4                     |    P2 | P1:4, P2:1, P3:7, P4:3
+  11 |       - | P3, P1, P4                         |    P2 | P1:4, P3:7, P4:3
+  12 |       - | P3, P1, P4                         |    P3 | P1:4, P3:6, P4:3
+  13 |       - | P1, P4                             |    P3 | P1:4, P3:5, P4:3
+  14 |       - | P1, P4, P3                         |    P1 | P1:3, P3:5, P4:3
+  15 |       - | P4, P3                             |    P1 | P1:2, P3:5, P4:3
+  16 |       - | P4, P3, P1                         |    P4 | P1:2, P3:5, P4:2
+  17 |       - | P3, P1                             |    P4 | P1:2, P3:5, P4:1
+  18 |       - | P3, P1, P4                         |    P3 | P1:2, P3:4, P4:1
+  19 |       - | P1, P4                             |    P3 | P1:2, P3:3, P4:1
+  20 |       - | P1, P4, P3                         |    P1 | P1:1, P3:3, P4:1
+  21 |       - | P4, P3                             |    P1 | P3:3, P4:1
+  22 |       - | P4, P3                             |    P4 |       P3:3
+  23 |       - | P3                                 |    P3 |       P3:2
+  24 |       - | -                                  |    P3 |       P3:1
+  25 |       - | P3                                 |    P3 |   all done
+
+Check yourself: P2 arrives at tick 1 but the queue front is P1 until its quantum
+expires at tick 2 - that is Round Robin's whole idea: arrival order decides the
+queue, the quantum decides how long each turn lasts, nothing else does.
+
+Finish order (from the trace): P1 at 22, P2 at 12, P3 at 26, P4 at 23

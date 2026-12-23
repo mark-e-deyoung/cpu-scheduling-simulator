@@ -1,0 +1,45 @@
+# ============================================================
+#  CPU Scheduling Simulator - INPUT FILE
+#
+#  Edit this file, then run the simulator:
+#      python3 run.py            (Python version)
+#      ./run.sh   or   run.bat   (Java version)
+#
+#  The result is written to output.txt and shown on screen.
+#  Lines starting with # are comments and are ignored.
+# ============================================================
+
+# ---- Settings ------------------------------------------------
+# algorithm: one of  FCFS, SJF, SRTF, RR, PRIORITY
+algorithm = RR
+
+# quantum: time slice per turn (only used by RR)
+quantum = 2
+
+# context_switch: ticks of overhead charged when the CPU
+# switches from one process to a different one (0 = free)
+context_switch = 0
+
+# aging: on/off - a waiting process's effective priority
+# improves by 1 for every 5 ticks waited (PRIORITY only)
+aging = off
+
+# preemptive: on/off - for PRIORITY, a newly arrived higher
+# priority process takes the CPU immediately.
+# (SRTF is always preemptive; FCFS/SJF/RR are not changed
+#  by this setting.)
+preemptive = off
+
+# ---- Processes ----------------------------------------------
+# One line per process:
+#     process <id> <arrival tick> <burst length> <priority>
+# Priority: LOWER number = MORE important. Ignored unless the
+# algorithm is PRIORITY, but always write a number.
+#
+# This is the classic textbook workload: four processes that
+# arrive almost together with very different lengths - good
+# for seeing how the algorithms differ.
+process 1 0 8 3
+process 2 1 4 2
+process 3 2 9 1
+process 4 3 5 2

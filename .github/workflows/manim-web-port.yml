@@ -1,0 +1,29 @@
+name: Manim-web port experiment
+on:
+  push:
+    branches: ['rdte/manim-web-port']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  port:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node visualization/export-trace.cjs
+      - run: npm install --no-save manim-web@0.42.0 playwright@1.58.2
+      - run: |
+          cp node_modules/manim-web/dist/manim-web.browser.js evidence/
+          cp visualization/port.html evidence/
+          npm ls --all > evidence/npm-dependencies.txt
+          npx playwright install --with-deps chromium
+      - run: node visualization/port-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: manim-web-port
+          path: evidence/
+          retention-days: 14

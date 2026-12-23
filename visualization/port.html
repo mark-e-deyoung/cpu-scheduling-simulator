@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Manim-web trace adapter</title><style>body{background:#101923;color:#fff;font:16px system-ui}#stage{width:800px;height:450px;max-width:100%}button{padding:.5rem}</style><h1>Manim-web experimental renderer</h1><p id="state" role="status">Loading</p><div id="stage"></div><button id="prev">Previous</button><button id="next">Next</button><script type="module">
+import {Scene,Text,Rectangle,WHITE,YELLOW,BLUE} from './manim-web.browser.js';
+const trace=await (await fetch('./rr-trace.json')).json();let pos=0;
+const scene=new Scene(document.getElementById('stage'),{width:800,height:450,backgroundColor:'#101923'});
+function text(s,x,y,color=WHITE,size=26){const obj=new Text({text:s,fontSize:size,color});obj.moveTo([x,y,0]);return obj}
+function render(){const f=trace.frames[pos];scene.clear();const items=[text('Tick '+f.t+' | '+f.kind,0,3.2,YELLOW,32),text('CPU: '+f.pid,3.2,1.4,YELLOW,30),text('Ready queue: '+(f.ready.join('  ')||'empty'),3.2,.3,WHITE,23),text('W = C - A - B',3.2,-1.3,WHITE,27)];
+trace.lines.forEach((s,i)=>items.push(text(s,-3.3,2-i*.6,i===f.stage?YELLOW:WHITE,18)));
+f.ready.forEach((p,i)=>{const box=new Rectangle({width:.7,height:.55,color:BLUE});box.moveTo([2+i*.85,-.45,0]);items.push(box,text(p,2+i*.85,-.45,WHITE,19))});scene.add(...items);document.getElementById('state').textContent=f.t+' | '+f.pid+' | '+trace.lines[f.stage];document.getElementById('prev').disabled=pos===0;document.getElementById('next').disabled=pos===trace.frames.length-1}
+document.getElementById('prev').onclick=()=>{pos--;render()};document.getElementById('next').onclick=()=>{pos++;render()};render();
+</script>

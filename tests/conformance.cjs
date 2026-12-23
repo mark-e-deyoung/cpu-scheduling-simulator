@@ -6,6 +6,8 @@ const trace=r=>r.events.map(e=>typeof e.seg.pid==='number'?'P'+e.seg.pid:e.seg.p
 const fixture=[[1,0,1,1],[2,0,1,1],[3,10,1,1]];
 assert.equal(trace(sim('FCFS',2,3,false,false,fixture)),'P1,CS,CS,CS,P2,IDLE,IDLE,IDLE,IDLE,IDLE,P3');
 assert.equal(trace(sim('RR',2,0,false,false,[[1,0,5,1],[2,2,1,1]])),'P1,P1,P2,P1,P1,P1');
+const sjf=sim('SJF',2,2,false,false,[[1,0,1,1],[2,0,2,1],[3,0,5,1],[4,4,1,1]]);
+assert.equal(sjf.stats[3].completion,8);
 const aged=sim('PRIORITY',2,0,true,true,[[1,0,20,1],[2,0,1,2]]);
 assert.equal(aged.stats[1].resp,10);
 const results=[],input=[];let seed=20261223;
@@ -25,4 +27,4 @@ for(const [exe,args] of [['python3',['reference/scheduler.py']],['java',['refere
  assert.deepEqual(out.trim().split('\n'),results);
  console.log(exe+' '+results.length+' traces matched');
 }
-console.log('PASS '+results.length+' cross-language workloads plus three golden regressions');
+console.log('PASS '+results.length+' cross-language workloads plus four golden regressions');

@@ -43,7 +43,7 @@ class SchedulerRR(Scene):
             if f["t"]>0:
                 target=panel(f)
                 self.play(Transform(view,target),Transform(hl,SurroundingRectangle(code[f["stage"]],color=YELLOW,buff=.09)),run_time=.25)
-            color={"P1":BLUE,"P2":GREEN,"P3":PURPLE,"P4":ORANGE,"CS":GRAY,"IDLE":GRAY}.get(f["pid"],WHITE)
+            color={"P1":"#58A6FF","P2":"#5AC88A","P3":"#B68DFF","P4":"#FFAE65","CS":"#8795A4","IDLE":"#8795A4"}.get(f["pid"],WHITE)
             block=VGroup(Rectangle(width=tick_width,height=.44,color=color,fill_color=color,fill_opacity=.55),txt(f["pid"],15))
             block.move_to(LEFT*(len(data["frames"])-1)*tick_width/2+RIGHT*f["t"]*tick_width+DOWN*2.35)
             timeline.add(block);self.play(FadeIn(block),run_time=.12)

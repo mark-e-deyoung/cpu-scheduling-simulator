@@ -1,7 +1,7 @@
 name: R4 WebKit network-denied HTTP acceptance
 on:
   push:
-    branches: ['rdte/interaction-first-r4-webkit-http']
+    branches: ['rdte/interaction-first-r4-webkit-http', 'test/issue-3-r4-webkit-macos-focus']
 permissions:
   contents: read
 jobs:

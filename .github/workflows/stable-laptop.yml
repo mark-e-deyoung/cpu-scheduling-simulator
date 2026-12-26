@@ -1,0 +1,72 @@
+name: Stable laptop viewport qualification
+on:
+  push:
+    branches: [rdte/stable-laptop-1080p-20261226]
+permissions:
+  contents: read
+jobs:
+  laptop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - name: Measure exact stable HTML at laptop dimensions
+        shell: bash
+        run: |
+          test "$(git hash-object index.html)" = 017ae634aa62b9c6d6ce065a12560dac63912d85
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const path=require('node:path');
+          const fs=require('node:fs');
+          (async()=>{
+            const browser=await chromium.launch();
+            const report=[];
+            for(const [width,height] of [[1920,1080],[1920,940],[1536,780]]){
+              const page=await browser.newPage({viewport:{width,height}});
+              const errors=[];
+              page.on('pageerror', e=>errors.push(String(e)));
+              await page.goto('file://'+path.resolve('index.html'));
+              const measure=async(label, selectors)=>{
+                const data=await page.evaluate(({label,selectors})=>{
+                  const bounds={};
+                  for(const s of selectors){
+                    const e=document.querySelector(s);
+                    if(!e) {bounds[s]=null;continue;}
+                    const r=e.getBoundingClientRect();
+                    bounds[s]={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),bottom:Math.round(r.bottom),visible:r.width>0&&r.height>0,aboveFold:r.bottom<=innerHeight&&r.top>=0};
+                  }
+                  return {label,width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight,bounds};
+                },{label,selectors});
+                report.push(data);
+                assert.ok(data.documentWidth<=width+1,'horizontal overflow '+JSON.stringify(data));
+                await page.screenshot({path:'evidence/'+width+'x'+height+'-'+label+'.png',fullPage:true});
+              };
+              await measure('initial',['#levelNav','#tabNext','#procList','#addBtn']);
+              await page.locator('#tabNext').click();
+              await page.locator('#resetPlayBtn').click();
+              await page.evaluate(()=>window.scrollTo(0,0));
+              await measure('run',['#gantt','#scrub','#nowLine','#playBtn','#stepNext','#walkTitle']);
+              await page.locator('#stepNext').click();
+              assert.equal(await page.locator('#scrub').inputValue(),'1');
+              assert.deepEqual(errors,[]);
+              await page.close();
+            }
+            await browser.close();
+            fs.writeFileSync('evidence/report.json',JSON.stringify(report,null,2));
+            console.log(JSON.stringify(report));
+            console.log('PASS stable laptop layout no horizontal overflow and scheduler tick');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-laptop-viewports
+          path: evidence/
+          retention-days: 14

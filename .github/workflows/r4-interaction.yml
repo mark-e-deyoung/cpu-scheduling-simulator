@@ -1,0 +1,52 @@
+name: R4 interaction qualification
+
+on:
+  push:
+    branches:
+      - rdte/r4-interaction-qual-20261227
+      - rdte/r4-interaction-qual-11-20261227
+  workflow_dispatch:
+
+jobs:
+  interaction:
+    name: interaction (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Stage candidate tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/stage"
+          cp interaction/root-index.fixture.html "$RUNNER_TEMP/stage/index.html"
+          cp -r interaction "$RUNNER_TEMP/stage/"
+      - name: Install Playwright
+        working-directory: ${{ runner.temp }}/stage
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Kernel identity check
+        working-directory: ${{ runner.temp }}/stage
+        run: node interaction/kernel.cjs
+      - name: Disclosure state check (when present)
+        working-directory: ${{ runner.temp }}/stage
+        run: |
+          if [ -f interaction/disclosure-state.cjs ]; then node interaction/disclosure-state.cjs; else echo "not present on this branch"; fi
+      - name: Browser qualification
+        working-directory: ${{ runner.temp }}/stage
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: node interaction/browser.cjs
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-r4-${{ matrix.engine }}
+          path: ${{ runner.temp }}/stage/evidence-r4
+          if-no-files-found: ignore

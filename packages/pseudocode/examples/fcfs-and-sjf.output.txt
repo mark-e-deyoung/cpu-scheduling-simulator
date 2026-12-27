@@ -1,0 +1,18 @@
+CPU Scheduling - result
+Algorithm: FCFS  (quantum 2, context-switch cost 0, aging off, preemptive off)
+
+Timeline (one entry per tick, starting at tick 0):
+P1, P1, P1, P1, P1, P1, P1, P1, P2, P2, P2, P2, P3, P3, P3, P3, P3, P3, P3, P3, P3, P4, P4, P4, P4, P4
+
+Gantt chart:
+  P1 [0-8) | P2 [8-12) | P3 [12-21) | P4 [21-26)
+
+Per-process results:
+  ID  Arrival  Burst  Priority  Completion  Turnaround  Waiting  Response
+   1        0      8         3           8           8        0         0
+   2        1      4         2          12          11        7         7
+   3        2      9         1          21          19       10        10
+   4        3      5         2          26          23       18        18
+
+Averages over 4 processes:  waiting 8.75, turnaround 15.25, response 8.75
+CPU busy 26 of 26 ticks (utilisation 100.0%), throughput 0.154 processes per tick

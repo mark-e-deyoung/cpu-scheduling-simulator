@@ -1,0 +1,57 @@
+name: Build simulator packages
+
+on:
+  push:
+    branches: [packages]
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Python package (all workloads)
+        working-directory: packages/python
+        run: |
+          python3 run.py
+          python3 run.py examples/fcfs-and-sjf.txt
+          python3 run.py examples/priority-aging.txt
+
+      - name: Run Java package (all workloads)
+        working-directory: packages/java
+        run: |
+          ./run.sh
+          ./run.sh examples/fcfs-and-sjf.txt
+          ./run.sh examples/priority-aging.txt
+
+      - name: Cross-check Python vs Java outputs are identical
+        run: |
+          diff packages/python/output.txt packages/java/output.txt
+          diff packages/python/examples/fcfs-and-sjf.output.txt packages/java/examples/fcfs-and-sjf.output.txt
+          diff packages/python/examples/priority-aging.output.txt packages/java/examples/priority-aging.output.txt
+          echo "Python and Java outputs identical for all workloads"
+
+      - name: Zip the packages (sources + inputs + generated outputs, no build debris)
+        run: |
+          cd packages/python && zip -r ../../cpu-scheduling-simulator-python.zip . -x '__pycache__/*' '*/__pycache__/*' && cd ../..
+          cd packages/java && rm -f *.class && zip -r ../../cpu-scheduling-simulator-java.zip . && cd ../..
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-scheduling-simulator-python
+          path: cpu-scheduling-simulator-python.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-scheduling-simulator-java
+          path: cpu-scheduling-simulator-java.zip

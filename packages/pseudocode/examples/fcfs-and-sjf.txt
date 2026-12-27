@@ -1,0 +1,17 @@
+# Example: the textbook workload under FCFS.
+# Try changing the algorithm line to SJF and re-running -
+# then compare the two output files.
+#
+# Run it with:  python3 run.py examples/fcfs-and-sjf.txt
+# Output goes to: examples/fcfs-and-sjf.output.txt
+
+algorithm = FCFS
+quantum = 2
+context_switch = 0
+aging = off
+preemptive = off
+
+process 1 0 8 3
+process 2 1 4 2
+process 3 2 9 1
+process 4 3 5 2

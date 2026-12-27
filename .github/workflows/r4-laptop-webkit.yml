@@ -1,0 +1,40 @@
+name: R4 laptop WebKit prior-toolchain isolation
+on:
+  push:
+    branches: [rdte/r4-laptop-webkit-20261228]
+    paths:
+      - '.github/workflows/r4-laptop-webkit.yml'
+      - 'interaction/laptop-learner.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  learner:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npm list playwright
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Run exact-artifact three-profile learner qualification
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: node interaction/laptop-learner.cjs
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r4-laptop-${{ matrix.engine }}
+          path: evidence-r4/
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,64 @@
+name: Full interface RDT&E
+on:
+  push:
+    branches: ['rdte/full-interface']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, engine: chromium, channel: '', install: chromium, label: chromium}
+          - {os: ubuntu-24.04, engine: chromium, channel: chrome, install: chrome, label: chrome}
+          - {os: ubuntu-24.04, engine: chromium, channel: msedge, install: msedge, label: edge}
+          - {os: ubuntu-24.04, engine: firefox, channel: '', install: firefox, label: firefox}
+          - {os: ubuntu-24.04, engine: webkit, channel: '', install: webkit, label: webkit}
+          - {os: macos-latest, engine: webkit, channel: '', install: webkit, label: mac-webkit}
+          - {os: windows-latest, engine: chromium, channel: msedge, install: msedge, label: windows-edge}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2 @axe-core/playwright@4.10.2
+      - run: npx playwright install --with-deps ${{ matrix.install }}
+      - run: node tests/full-interface.cjs
+        env:
+          ENGINE: ${{ matrix.engine }}
+          CHANNEL: ${{ matrix.channel }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interface-${{ matrix.label }}
+          path: evidence/
+          retention-days: 14
+  conformance:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - run: node tests/conformance.cjs
+  native-safari:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p evidence
+          /usr/bin/safaridriver --version | tee evidence/safari-version.txt
+          python3 -m venv .venv
+          .venv/bin/pip install selenium
+          .venv/bin/python tests/native-safari.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-safari
+          path: evidence/

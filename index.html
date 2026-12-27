@@ -6,8 +6,6 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>CPU Scheduling Simulator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#eef1f4; --surface:#ffffff; --surface2:#f3f5f7; --surface3:#e8edf0;
@@ -132,7 +130,7 @@
   .seg{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:13px;min-width:0;overflow:hidden;white-space:nowrap;border-right:1px solid rgba(255,255,255,.35);position:relative;transition:opacity .2s}
   .seg:last-child{border-right:0}
   .seg.idle{background:repeating-linear-gradient(45deg,var(--surface3),var(--surface3) 8px,var(--surface2) 8px,var(--surface2) 16px);color:var(--muted);font-size:11px;letter-spacing:.06em}
-  .seg.dim{opacity:.28}
+  .seg.dim{opacity:1;background:var(--surface3) !important;color:var(--ink);border-right:1px dashed var(--muted)}
   .seg.current{box-shadow:inset 0 0 0 3px #fff, inset 0 -6px 0 rgba(0,0,0,.18)}
   .ticks{position:relative;height:22px;margin-top:4px;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
   .tick{position:absolute;transform:translateX(-50%);text-align:center}
@@ -362,7 +360,7 @@
     .level-bar .level-btn span{display:none}
   }
   .seg.cs{background:repeating-linear-gradient(45deg,#7c2d12,#7c2d12 6px,#9a3412 6px,#9a3412 12px);color:#fff;font-size:10px;letter-spacing:.04em}
-  .race-lane.locked{opacity:.72;cursor:not-allowed;border-style:dashed}
+  .race-lane.locked{cursor:pointer;border-style:dashed}
   .race-lane.locked:hover{border-color:var(--line)}
   .race-feedback{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:600}
   @media(prefers-color-scheme:dark){.race-feedback{background:#2a1608;color:#fdba74;border-color:#7c2d12}}
@@ -382,6 +380,9 @@
     .hero p{font-size:14px}
   }
   @media (prefers-reduced-motion: reduce){ *{transition:none !important;scroll-behavior:auto !important} .disc-btn.pulse{animation:none} }
+  /* All five levels remain discoverable without horizontal scrolling on phones. */
+  @media(max-width:700px){.level-bar{flex-wrap:wrap}.level-bar .levels{flex-wrap:wrap;overflow:visible}.level-bar .level-btn{flex:1 1 43%;white-space:normal;min-height:44px}.level-bar .level-btn b{font-size:12px}}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -727,7 +728,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
 
 <script>
 (function(){
-  var COLORS = ['#0e7a6b','#2563eb','#d97706','#7c3aed','#db2777','#0891b2','#65a30d','#dc2626','#4f46e5','#9333ea'];
+  var COLORS = ['#0e7a6b','#1d4ed8','#92400e','#6d28d9','#9d174d','#155e75','#3f6212','#b91c1c','#4338ca','#7e22ce'];
   var DESCS = {
     FCFS: '<b>First Come, First Served.</b> Processes run to completion in arrival order, like a queue. Simple and fair in order — but a long job at the front creates the <b>convoy effect</b>, inflating everyone else\'s waiting time.',
     SJF: '<b>Shortest Job First (non-preemptive).</b> Whenever the CPU frees up, it picks the arrived job with the smallest burst. Optimal for average waiting time when all jobs are available initially, with known bursts and zero overhead — but it needs to know burst times in advance and can starve long jobs.',
@@ -843,6 +844,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
 
   function renderProcs(){
     els.procList.innerHTML = '';
+    document.getElementById('addBtn').disabled=state.processes.length>=10;
     state.processes.forEach(function(p){
       var row = document.createElement('div'); row.className='proc-row';
       row.innerHTML = '<div class="pid"><span class="dot" style="background:'+colorFor(p.id)+'"></span>P'+p.id+'</div>';
@@ -858,7 +860,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
         inp.addEventListener('change', function(){ inp.value = p[f[0]]; });
         row.appendChild(inp);
       });
-      var del = document.createElement('button'); del.className='del'; del.textContent='×'; del.setAttribute('aria-label','Remove P'+p.id);
+      var del = document.createElement('button'); del.className='del'; del.textContent='×'; del.setAttribute('aria-label','Remove P'+p.id); del.disabled=state.processes.length<=1;
       del.addEventListener('click', function(){
         if(state.processes.length<=1) return;
         state.processes = state.processes.filter(function(x){return x.id!==p.id;});
@@ -1069,7 +1071,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
       var locked = state.level < (x.a.min||0);
       var lane=document.createElement('button'); lane.className='race-lane'+(state.algo===x.a.key?' selected':'')+(locked?' locked':''); lane.type='button';
       if(locked){ lane.dataset.locked='1'; lane.dataset.unlockLevel='L'+x.a.min; lane.setAttribute('aria-label','Locked: '+x.a.label+' unlocks at level '+x.a.min+'. Activate for details.'); }
-      lane.setAttribute('aria-label','Load '+x.a.label+' in the walkthrough');
+      else lane.setAttribute('aria-label','Load '+x.a.label+' in the walkthrough');
       var segs=r.timeline.map(function(s){
         var idle=s.pid==='IDLE'; var isCs=s.pid==='CS';
         var w=((s.end-s.start)/gmax*100);
@@ -1254,11 +1256,11 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
       renderResults();
     }, 90);
   }
-  function resetPlay(){ stopPlay(); state.playT = Infinity; }
-  function resetPlaySoft(){ /* keep finished view while editing */ if(!state.playing) state.playT = Infinity; }
+  function resetPlay(){ stopPlay(); stopStepAuto(); state._stepLock=false; state.playT = Infinity; }
+  function resetPlaySoft(){ /* workload edits invalidate the executing trace */ resetPlay(); }
   els.playBtn.addEventListener('click', function(){
     if(state.playing){ stopPlay(); renderResults(); return; }
-    startPlay(Math.max(currentResult().makespan, state.raceMax||0));
+    startPlay(currentResult().makespan);
   });
   if(els.racePlayBtn) els.racePlayBtn.addEventListener('click', function(){
     if(state.playing){ stopPlay(); renderResults(); return; }
@@ -1277,8 +1279,8 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
       var nxt=state.walkIdx+1; state.walkIdx=nxt; state._stepLock=true; state.playT=steps[nxt].time; renderResults(); state._stepLock=false;
     }, 1800);
   });
-  document.getElementById('resetPlayBtn').addEventListener('click', function(){ stopPlay(); state.playT=0; renderResults(); });
-  els.scrub.addEventListener('input', function(){ stopPlay(); state.playT = parseFloat(els.scrub.value); renderResults(); });
+  document.getElementById('resetPlayBtn').addEventListener('click', function(){ stopPlay(); stopStepAuto(); state._stepLock=false; state.playT=0; renderResults(); });
+  els.scrub.addEventListener('input', function(){ stopPlay(); stopStepAuto(); state._stepLock=false; state.playT = parseFloat(els.scrub.value); renderResults(); });
 
   /* ---------- Events ---------- */
   els.algoGrid.addEventListener('click', function(e){
@@ -1301,7 +1303,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
   document.getElementById('addBtn').addEventListener('click', function(){
     if(state.processes.length>=10) return;
     var last = state.processes[state.processes.length-1];
-    state.processes.push({ id: state.nextId++, arrival: last? last.arrival+1 : 0, burst: 3+Math.floor(Math.random()*5), priority: 1+Math.floor(Math.random()*3) });
+    state.processes.push({ id: state.nextId++, arrival: last? Math.min(99,last.arrival+1) : 0, burst: 3+Math.floor(Math.random()*5), priority: 1+Math.floor(Math.random()*3) });
     invalidatePrediction(); resetPlay(); renderAll();
   });
   document.getElementById('resetBtn').addEventListener('click', function(){ loadPreset('textbook'); });
@@ -1326,7 +1328,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
 
   function gotoLevel(lv){
     state.level=Math.max(0,Math.min(4,lv)); applyLevel(); renderResults(); renderOracle();
-    var top=document.querySelector('.wizard-top'); if(top) top.scrollIntoView({behavior:'smooth',block:'start'});
+    var top=document.querySelector('.wizard-top'); if(top) top.scrollIntoView({behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   }
   var _wp=document.getElementById('wizPrev'), _wn=document.getElementById('wizNext');
   if(_wp) _wp.addEventListener('click', function(){ gotoLevel(state.level-1); });
@@ -1341,7 +1343,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
     else if(k==='run') target=document.querySelector('.walk');
     else if(k==='reflect') target=(state.level>=3?document.getElementById('l3Panel'):null)||(state.level>=1?document.getElementById('racePanel'):null)||document.getElementById('predictPanel');
     else if(k==='next'){ gotoLevel(state.level+1); return; }
-    if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
+    if(target) target.scrollIntoView({behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   });
   document.getElementById('levelNav').addEventListener('click', function(e){
     var b=e.target.closest('.level-btn'); if(!b) return;
@@ -1349,6 +1351,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
     closeAllDisclosures();
   });
   if(els.csCost) els.csCost.addEventListener('input', function(){ var v=parseInt(els.csCost.value,10); var nv=isNaN(v)?0:Math.max(0,Math.min(10,v)); if(nv!==state.csCost){ state.csCost=nv; invalidatePrediction(); cachedKey=''; resetPlaySoft(); renderResults(); } else { state.csCost=nv; renderOracle(); } });
+  if(els.csCost) els.csCost.addEventListener('change', function(){ els.csCost.value=state.csCost; });
   var agingT=document.getElementById('agingToggle');
   if(agingT) agingT.addEventListener('click', function(e){ var b=e.target.closest('button'); if(!b) return; var _ag=(b.dataset.mode==='on'); if(_ag!==state.aging) invalidatePrediction(); state.aging=_ag; agingT.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);}); cachedKey=''; resetPlay(); renderResults(); });
   document.getElementById('lockPredBtn').addEventListener('click', function(){
@@ -1356,7 +1359,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
     els.predStatus.textContent='🔒 Locked: first '+state.pred.first+' · last '+state.pred.last+' · winner '+state.pred.winner+'. Now run / step to the end.';
     els.reflectBox.classList.add('hidden');
     var rob2=document.getElementById('reflectOpenBtn'); if(rob2){ rob2.classList.add('hidden'); rob2.classList.remove('pulse'); }
-    stopPlay(); state.playT=0; renderResults();
+    stopPlay(); stopStepAuto(); state._stepLock=false; state.playT=0; renderResults();
   });
   if(els.revealBtn) els.revealBtn.addEventListener('click', function(){
     if(!state.pred) return;
@@ -1411,7 +1414,7 @@ function pickFCFS(ready){ return ready.slice().sort((a,b)=&gt;a.arrival-b.arriva
     var tp=document.getElementById('tabPrev'), tn=document.getElementById('tabNext');
     if(tp) tp.disabled = curTab<=0;
     if(tn){ tn.disabled = curTab>=3; tn.textContent = curTab>=3 ? '✓ Final tab — Reflect / Implement' : 'Next: '+TAB_NAMES[curTab+1]+' →'; }
-    var st=document.querySelector('.stage-tabs'); if(st) st.scrollIntoView({behavior:'smooth',block:'start'});
+    var st=document.querySelector('.stage-tabs'); if(st) st.scrollIntoView({behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   }
   document.querySelectorAll('.tab-btn').forEach(function(b){ b.addEventListener('click', function(){ showTab(parseInt(b.dataset.tab,10)); }); });
   var _tp=document.getElementById('tabPrev'), _tn=document.getElementById('tabNext');
